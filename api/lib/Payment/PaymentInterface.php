@@ -21,8 +21,14 @@ interface PaymentInterface
 
     /**
      * Verifikasi & baca notifikasi (callback/webhook) dari gateway.
-     * @return array ['reference'=>string,'invoice'=>?string,'status'=>'PAID'|'EXPIRED'|'FAILED','amount'=>int]
+     * @return array ['reference'=>string,'invoice'=>?string,'status'=>'PAID'|'EXPIRED'|'FAILED'|'PENDING','amount'=>int]
      * @throws \HttpError jika signature tidak valid
      */
     public function parseCallback(string $rawBody, array $headers): array;
+
+    /**
+     * Tanyakan status tagihan langsung ke gateway (cadangan bila callback tidak masuk).
+     * @return array|null format sama dengan parseCallback(), atau null bila tidak didukung / gagal
+     */
+    public function checkStatus(array $order): ?array;
 }

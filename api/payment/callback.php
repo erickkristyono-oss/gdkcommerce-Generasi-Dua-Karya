@@ -10,4 +10,5 @@ foreach ($_SERVER as $k => $v) {
     if (str_starts_with($k, 'HTTP_')) $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = $v;
 }
 $order = OrderService::handlePaymentCallback(Http::rawBody(), $headers);
-Http::ok(['invoice' => $order['invoice'], 'status' => $order['status']]);
+// iFortepay mensyaratkan HTTP 200 + JSON {"message":"SUCCESS"}; bila tidak, callback diulang (maks. 3x).
+Http::ok(['message' => 'SUCCESS', 'invoice' => $order['invoice'], 'status' => $order['status']]);

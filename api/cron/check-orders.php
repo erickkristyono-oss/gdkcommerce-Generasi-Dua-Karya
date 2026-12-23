@@ -8,6 +8,13 @@
  */
 require __DIR__ . '/_guard.php';
 
+// Tagihan payment gateway yang belum lunas: cek status langsung (cadangan bila callback tidak masuk)
+$paid = 0;
+foreach (Db::all("SELECT * FROM orders WHERE status = 'unpaid' AND pay_provider NOT IN ('dummy','balance') AND pay_reference IS NOT NULL ORDER BY last_checked_at ASC LIMIT 50") as $r) {
+    if (OrderService::syncPayment($r, 120)['status'] !== 'unpaid') $paid++;
+}
+out("Status pembayaran dicek, berubah: {$paid}");
+
 $expired = Db::run("UPDATE orders SET status = 'expired' WHERE status = 'unpaid' AND pay_expired_at < NOW()")->rowCount();
 out("Kedaluwarsa: {$expired}");
 

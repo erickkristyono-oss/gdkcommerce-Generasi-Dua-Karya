@@ -19,6 +19,8 @@ final class Factory
                     $secret = 'dev-secret';
                 }
                 return self::$instance = new DummyPayment($secret);
+            case 'ifortepay':
+                return self::$instance = new IfortepayPayment((array)config('payment.ifortepay', []));
             // case 'midtrans': return self::$instance = new MidtransPayment(config('payment.midtrans'));
             // case 'tripay':   return self::$instance = new TripayPayment(config('payment.tripay'));
             default:
@@ -48,6 +50,7 @@ final class Factory
             'kind'  => $m['kind'],
             'color' => $m['color'] ?? '#111827',
             'fee'   => $m['fee'] ?? 0,
+            'min'   => (int)($m['min'] ?? 0),
         ], self::all());
     }
 

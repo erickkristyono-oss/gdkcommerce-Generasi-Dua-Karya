@@ -585,7 +585,7 @@
       if (o.status === "unpaid") {
         if (pay.code) payBox = `<div class="pay-code"><small>Nomor Virtual Account ${esc(pay.name.replace("VA ", ""))}</small><div><b id="vaCode">${esc(pay.code)}</b><button class="btn-outline copy" data-copy="${esc(pay.code)}">Salin</button></div></div>`;
         else if (pay.qr) payBox = `<div class="pay-code" style="text-align:center"><div id="qrBox" class="qr-box"></div><small>Pindai QR di aplikasi e-wallet / m-banking</small></div>`;
-        else if (pay.url) payBox = `<a class="btn-primary block" href="${esc(pay.url)}" target="_blank" rel="noopener">Bayar dengan ${esc(pay.name)} <span class="arrow">${I.arrow}</span></a>`;
+        else if (pay.url) payBox = `<a class="btn-primary block" href="${esc(pay.url)}" rel="noopener">Bayar dengan ${esc(pay.name)} <span class="arrow">${I.arrow}</span></a><p style="font-size:13px;color:var(--muted);margin:10px 0 0">Anda akan diarahkan ke halaman pembayaran aman, lalu kembali ke halaman ini setelah selesai.</p>`;
         else payBox = `<div class="pay-code"><small>Pembayaran ${esc(pay.name)}</small><div><span>Ikuti instruksi pada aplikasi ${esc(pay.name)}.</span></div></div>`;
         payBox += `<div class="countdown">Bayar dalam <b id="cd">--:--</b></div>`;
       }

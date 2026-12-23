@@ -74,21 +74,55 @@ return [
 
     /* -------------------------------------------------------
      * Payment Gateway
-     *  - 'dummy' : simulasi (tombol "Simulasikan Pembayaran" di halaman bayar)
-     *  Nanti bisa ditambah: 'midtrans', 'xendit', 'tripay'
+     *  - 'dummy'     : simulasi (tombol "Simulasikan Pembayaran" di halaman bayar)
+     *  - 'ifortepay' : iFortepay / MC Payment — Payment Page (semua channel)
      * ----------------------------------------------------- */
     'payment' => [
         'driver'          => 'dummy',
         'expiry_minutes'  => 60,
-        'callback_secret' => 'GANTI_DENGAN_STRING_ACAK_PANJANG',
+        'callback_secret' => 'GANTI_DENGAN_STRING_ACAK_PANJANG', // khusus driver dummy
+
+        // Kredensial iFortepay V2 — diminta ke tim MRO iFortepay.
+        // URL callback otomatis: {app.url}/api/payment/callback.php (dikirim di setiap tagihan).
+        'ifortepay' => [
+            'environment'       => 'staging',   // 'staging' (api-stage.mcpayment.id) | 'production' (api-live.mcpayment.id)
+            'merchant_id'       => 'GANTI_MERCHANT_ID',
+            'secret_unbound_id' => 'GANTI_SECRET_UNBOUND_ID',
+            'hash_key'          => 'GANTI_HASH_KEY',
+            'sub_merchant_id'   => '',          // isi hanya bila akun Anda sub-merchant
+            // 'contact_us'     => ['phone' => '+62812xxxx', 'email' => 'cs@domainanda.com'], // ditampilkan di halaman bayar
+        ],
+
         // Metode pembayaran yang ditampilkan. fee: angka >= 1 = Rupiah, < 1 = persen (0.007 = 0,7%)
+        //  - channels : (iFortepay) channel yang dibuka di halaman bayar iFortepay untuk metode ini.
+        //               CARD, VA, QRIS, OVO, DANA, SHOPEEPAY, LINKAJA, VIRGO, OCTOCLICKS, QR_ONLINE/QR_OFFLINE.
+        //               VA & CARD wajib 'acq' (bank) — nilainya dari MRO iFortepay sesuai bank yang aktif di akun Anda.
+        //  - min      : total minimal (iFortepay: Rp 15.000 untuk semua channel)
+        //  - prefix   : (dummy) awalan nomor VA palsu
+        // Sesuaikan fee dengan MDR di kontrak iFortepay Anda.
         'methods' => [
-            ['id' => 'qris',       'name' => 'QRIS',       'kind' => 'qris', 'color' => '#111827', 'fee' => 0.007],
-            ['id' => 'va-bca',     'name' => 'VA BCA',     'kind' => 'va',   'color' => '#0060af', 'fee' => 4000, 'prefix' => '39358'],
-            ['id' => 'va-bri',     'name' => 'VA BRI',     'kind' => 'va',   'color' => '#00529c', 'fee' => 4000, 'prefix' => '26215'],
-            ['id' => 'va-mandiri', 'name' => 'VA Mandiri', 'kind' => 'va',   'color' => '#003d79', 'fee' => 4000, 'prefix' => '88908'],
-            ['id' => 'dana',       'name' => 'DANA',       'kind' => 'ewallet', 'color' => '#118eea', 'fee' => 0.015],
-            ['id' => 'ovo',        'name' => 'OVO',        'kind' => 'ewallet', 'color' => '#4c2a86', 'fee' => 0.015],
+            ['id' => 'qris',       'name' => 'QRIS',       'kind' => 'qris',    'color' => '#111827', 'fee' => 0.007, 'min' => 15000,
+             'channels' => [['channel' => 'QRIS']]],
+            ['id' => 'va-bri',     'name' => 'VA BRI',     'kind' => 'va',      'color' => '#00529c', 'fee' => 4000,  'min' => 15000, 'prefix' => '26215',
+             'channels' => [['channel' => 'VA', 'acq' => 'BRI']]],
+            ['id' => 'va-permata', 'name' => 'VA Permata', 'kind' => 'va',      'color' => '#e2231a', 'fee' => 4000,  'min' => 15000, 'prefix' => '88908',
+             'channels' => [['channel' => 'VA', 'acq' => 'PERMATA']]],
+            ['id' => 'dana',       'name' => 'DANA',       'kind' => 'ewallet', 'color' => '#118eea', 'fee' => 0.015, 'min' => 15000,
+             'channels' => [['channel' => 'DANA']]],
+            ['id' => 'ovo',        'name' => 'OVO',        'kind' => 'ewallet', 'color' => '#4c2a86', 'fee' => 0.015, 'min' => 15000,
+             'channels' => [['channel' => 'OVO']]],
+            ['id' => 'shopeepay',  'name' => 'ShopeePay',  'kind' => 'ewallet', 'color' => '#ee4d2d', 'fee' => 0.015, 'min' => 15000,
+             'channels' => [['channel' => 'SHOPEEPAY']]],
+            ['id' => 'linkaja',    'name' => 'LinkAja',    'kind' => 'ewallet', 'color' => '#e82127', 'fee' => 0.015, 'min' => 15000,
+             'channels' => [['channel' => 'LINKAJA']]],
+            // Semua channel di satu halaman — pelanggan memilih sendiri di halaman iFortepay.
+            // Fee dibebankan rata (pakai fee channel termahal agar tidak rugi).
+            ['id' => 'ifp-all',    'name' => 'Semua Metode', 'kind' => 'ewallet', 'color' => '#0084ff', 'fee' => 0.017, 'min' => 15000,
+             'channels' => [
+                 ['channel' => 'QRIS'], ['channel' => 'DANA'], ['channel' => 'OVO'], ['channel' => 'SHOPEEPAY'], ['channel' => 'LINKAJA'],
+                 ['channel' => 'VA', 'acq' => 'BRI'], ['channel' => 'VA', 'acq' => 'PERMATA'],
+                 // ['channel' => 'CARD', 'acq' => 'BCACC'], // kartu kredit/debit — aktifkan setelah disetujui iFortepay
+             ]],
         ],
     ],
 

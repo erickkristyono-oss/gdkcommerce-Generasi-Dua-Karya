@@ -228,6 +228,10 @@ final class OrderService
         $fee = PaymentFactory::fee($method, (int)$order['price']);
         $order['fee'] = $fee;
         $order['total'] = (int)$order['price'] + $fee;
+        if (!empty($method['min']) && $order['total'] < (int)$method['min']) {
+            throw new HttpError('Minimal pembayaran dengan ' . $method['name'] . ' adalah Rp ' . number_format((int)$method['min'], 0, ',', '.')
+                . '. Pilih metode lain' . (Wallet::enabled() ? ' atau gunakan Saldo GDK' : '') . '.', 422, ['field' => 'payment']);
+        }
         $gateway = PaymentFactory::make();
         $pay = $gateway->create($order, $method, $user);
         Db::log('payment', 'create', (int)$order['id'], ['method' => $method['id'], 'total' => $order['total']], $pay);
@@ -250,7 +254,13 @@ final class OrderService
         $order = Db::one('SELECT * FROM orders WHERE pay_reference = ? AND pay_provider = ?', [$cb['reference'], $gateway->name()]);
         Db::log('payment', 'callback', $order ? (int)$order['id'] : null, $raw, $cb);
         if (!$order) throw new HttpError('Pesanan tidak ditemukan.', 404);
+        self::applyPaymentStatus($order, $cb);
+        return self::find((int)$order['id']);
+    }
 
+    /** Terapkan status pembayaran (dari callback atau pengecekan status) ke pesanan. */
+    private static function applyPaymentStatus(array $order, array $cb): void
+    {
         if ($cb['status'] === 'PAID') {
             if ($cb['amount'] !== (int)$order['total']) {
                 Db::log('payment', 'amount-mismatch', (int)$order['id'], $cb, ['expected' => (int)$order['total']]);
@@ -260,7 +270,25 @@ final class OrderService
         } elseif ($cb['status'] === 'EXPIRED' || $cb['status'] === 'FAILED') {
             Db::run("UPDATE orders SET status = 'expired' WHERE id = ? AND status = 'unpaid'", [$order['id']]);
         }
-        return self::find((int)$order['id']);
+        // PENDING: belum dibayar / percobaan gagal yang masih bisa diulang → tidak ada perubahan
+    }
+
+    /** Cek status tagihan langsung ke gateway (dipakai polling halaman bayar & cron). */
+    public static function syncPayment(array $order, int $throttleSeconds): array
+    {
+        if ($order['status'] !== 'unpaid' || in_array($order['pay_provider'], [null, '', 'balance', 'dummy'], true)) return $order;
+        $last = $order['last_checked_at'] ? strtotime($order['last_checked_at']) : 0;
+        if (time() - $last < $throttleSeconds) return $order;
+        Db::run('UPDATE orders SET last_checked_at = NOW() WHERE id = ?', [$order['id']]);
+        try {
+            $gateway = PaymentFactory::make();
+            if ($gateway->name() !== $order['pay_provider']) return $order;
+            $st = $gateway->checkStatus($order);
+            if ($st) self::applyPaymentStatus($order, $st);
+        } catch (Throwable $e) {
+            error_log('[GDK] payment check ' . $order['invoice'] . ': ' . $e->getMessage());
+        }
+        return self::row((int)$order['id']);
     }
 
     /** Tandai lunas (sekali saja — aman dari callback ganda), lalu kirim ke supplier. */
@@ -412,6 +440,10 @@ final class OrderService
        ========================================================= */
     public static function refresh(array $order, int $throttleSeconds = 8): array
     {
+        if ($order['status'] === 'unpaid') {
+            $order = self::syncPayment($order, max(15, $throttleSeconds));
+            if ($order['status'] !== 'unpaid') return $order;
+        }
         if ($order['status'] === 'unpaid' && $order['pay_expired_at'] && strtotime($order['pay_expired_at']) < time()) {
             Db::run("UPDATE orders SET status = 'expired' WHERE id = ? AND status = 'unpaid'", [$order['id']]);
             return self::row((int)$order['id']);

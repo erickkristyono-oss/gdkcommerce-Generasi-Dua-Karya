@@ -74,6 +74,11 @@ final class DummyPayment implements PaymentInterface
         ];
     }
 
+    public function checkStatus(array $order): ?array
+    {
+        return null; // dummy: status hanya berubah lewat simulator
+    }
+
     /** Dipakai oleh simulator untuk membuat callback yang sah. */
     public function sign(string $rawBody): string
     {

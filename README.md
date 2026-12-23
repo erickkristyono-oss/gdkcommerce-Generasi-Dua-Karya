@@ -1,6 +1,6 @@
 # GDK Commerce — Website PPOB & Produk Digital
 
-Frontend HTML + CSS + JavaScript, backend **PHP 8.1+ & MySQL**, supplier **Digiflazz**, payment gateway **dummy** (siap diganti gateway asli).
+Frontend HTML + CSS + JavaScript, backend **PHP 8.1+ & MySQL**, supplier **Digiflazz**, payment gateway **iFortepay** (atau **dummy** untuk simulasi).
 
 ## Struktur
 
@@ -112,11 +112,33 @@ hPanel → **Advanced → Cron Jobs** → tambahkan:
 | Tiap 5 menit | `php /home/uXXXX/domains/domainanda.com/public_html/api/cron/check-orders.php` |
 | Tiap 6 jam | `php /home/uXXXX/domains/domainanda.com/public_html/api/cron/sync-products.php` |
 
-### 7. Payment gateway asli (tahap berikutnya)
-Buat class baru di `api/lib/Payment/` yang mengimplementasikan `PaymentInterface`
-(`create()` untuk membuat VA/QRIS, `parseCallback()` untuk verifikasi notifikasi), daftarkan di
-`api/lib/Payment/Factory.php`, lalu daftarkan URL `https://domainanda.com/api/payment/callback.php`
-di dashboard gateway (Midtrans / Xendit / Tripay).
+### 7. Payment gateway iFortepay (MC Payment)
+Driver `ifortepay` memakai **Payment Page API v2** — satu API untuk semua channel
+(Virtual Account, QRIS, OVO, DANA, ShopeePay, LinkAja, VIRGO, kartu kredit/debit, OCTO Clicks).
+Pelanggan diarahkan ke halaman bayar iFortepay, lalu kembali ke `pembayaran.html?invoice=…`.
+
+1. Minta kredensial V2 ke MRO iFortepay: **merchant_id**, **secret_unbound_id**, **hash_key**,
+   serta nilai `acq` untuk bank VA / kartu yang aktif di akun Anda.
+2. Isi di `api/config.php`:
+   ```php
+   'payment' => [
+       'driver' => 'ifortepay',
+       'ifortepay' => ['environment' => 'staging', 'merchant_id' => '…', 'secret_unbound_id' => '…', 'hash_key' => '…'],
+       'methods' => [ /* tiap metode punya 'channels' — lihat config.sample.php */ ],
+   ],
+   ```
+   `app.url` wajib benar (HTTPS) — dipakai untuk `callback_url` dan URL kembali.
+3. Callback: `https://domainanda.com/api/payment/callback.php` (dikirim otomatis di setiap tagihan).
+   Signature `mcp-signature` diverifikasi; status `SUCCESS` → pesanan diproses, `EXPIRED` → kedaluwarsa,
+   `FAILED` (percobaan gagal) → pesanan tetap menunggu agar pelanggan bisa mencoba lagi.
+4. Cadangan bila callback tidak masuk: halaman bayar & cron `check-orders.php` mengecek status
+   lewat `GET /payment-page/payment/{transaction_id}`.
+5. **Minimal transaksi Rp 15.000** untuk semua channel iFortepay. Pesanan di bawah itu ditolak dengan
+   pesan agar memakai Saldo GDK / metode lain.
+6. Uji di staging (pembayaran disimulasikan iFortepay), isi SIT script dari MRO, lalu ganti
+   `environment` ke `production` dengan kredensial produksi.
+
+Semua request/response tercatat di tabel `api_logs` (channel `ifortepay`, tanpa kredensial).
 
 ---
 
