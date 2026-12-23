@@ -180,6 +180,9 @@ final class IfortepayPayment implements PaymentInterface
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => $this->timeout,
             CURLOPT_CONNECTTIMEOUT => 10,
+            // iFortepay memakai whitelist IP (Cloudflare). Paksa IPv4 agar IP keluar server konsisten
+            // dengan IP yang didaftarkan — tanpa ini hosting bisa keluar lewat IPv6 dan diblokir 403.
+            CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
         ];
         if ($payload !== null) $opts[CURLOPT_POSTFIELDS] = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         curl_setopt_array($ch, $opts);
