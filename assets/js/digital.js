@@ -49,6 +49,9 @@
           <div class="dg-price">${priceHtml(p)}</div>
         </div>
       </a>`;
+    const storeLogo = (x, cls = "") => x.logo
+      ? `<span class="dg-logo ${cls}"><img src="${esc(x.logo)}" alt=""></span>`
+      : `<span class="dg-logo ${cls}">${esc((x.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
     const skeleton = (n) => Array.from({ length: n }, () => `<div class="dg-card skeleton"><div class="dg-cover"></div><div class="dg-body"><span class="dg-cat">&nbsp;</span><h3>&nbsp;</h3><div class="dg-price"><b>&nbsp;</b></div></div></div>`).join("");
 
     /** Deskripsi: "## Judul" → subjudul, "- poin" → daftar, sisanya paragraf. */
@@ -79,8 +82,34 @@
     const grid = $("#dgGrid");
     if (grid) {
       const params = new URLSearchParams(location.search);
-      const st = { category: params.get("cat") || "all", q: params.get("q") || "", sort: params.get("sort") || "" };
+      const st = { category: params.get("cat") || "all", q: params.get("q") || "", sort: params.get("sort") || "", store: params.get("store") || "" };
       const tabs = $("#dgTabs"), search = $("#dgSearch"), sort = $("#dgSort");
+      const storeHead = $("#dgStoreHead"), storesBar = $("#dgStores");
+      const renderStores = (d) => {
+        if (d.store) {
+          const x = d.store;
+          storeHead.innerHTML = `<div class="dg-store-head panel">
+              ${storeLogo(x, "lg")}
+              <div class="info"><small>Toko</small><h2>${esc(x.name)}</h2>${x.tagline ? `<p class="tag">${esc(x.tagline)}</p>` : ""}
+                ${x.description ? `<p class="desc">${esc(x.description)}</p>` : ""}
+                <div class="stats"><span><b>${x.total}</b> produk</span>${x.sold ? `<span><b>${x.sold}</b> terjual</span>` : ""}</div></div>
+              <button class="btn-outline btn-sm" data-store="">← Semua toko</button></div>`;
+          storeHead.hidden = false; storesBar.hidden = true;
+          document.title = x.name + " — Produk Digital GDK Commerce";
+        } else {
+          storeHead.hidden = true;
+          storesBar.hidden = !(d.stores && d.stores.length > 1);
+          if (!storesBar.hidden) storesBar.innerHTML = `<span class="lbl">Toko</span>` + d.stores.map((x) =>
+            `<button class="dg-store-chip" data-store="${esc(x.slug)}">${storeLogo(x)}<span>${esc(x.name)}<small>${x.total} produk</small></span></button>`).join("");
+          document.title = "Produk Digital — GDK Commerce";
+        }
+      };
+      const pickStore = (e) => {
+        const b = e.target.closest("[data-store]"); if (!b) return;
+        st.store = b.dataset.store; st.category = "all"; load();
+        window.scrollTo({ top: Math.max(0, grid.closest("section").getBoundingClientRect().top + window.scrollY - 100), behavior: "smooth" });
+      };
+      storeHead.addEventListener("click", pickStore); storesBar.addEventListener("click", pickStore);
       search.value = st.q; sort.value = st.sort;
       let reqId = 0;
       const load = async () => {
@@ -88,9 +117,16 @@
         grid.style.opacity = grid.children.length ? ".55" : "";
         if (!grid.children.length) grid.innerHTML = skeleton(8);
         let d;
-        try { d = await api("digital.php?" + new URLSearchParams({ category: st.category, q: st.q, sort: st.sort })); }
-        catch (e) { grid.innerHTML = `<div class="empty">${esc(e.message)}</div>`; grid.style.opacity = ""; return; }
+        try { d = await api("digital.php?" + new URLSearchParams({ category: st.category, q: st.q, sort: st.sort, store: st.store })); }
+        catch (e) {
+          if (my !== reqId) return;
+          grid.innerHTML = `<div class="empty">${esc(e.message)}${st.store ? `<br><button class="btn-outline" data-store="" style="margin-top:14px">Lihat semua toko</button>` : ""}</div>`;
+          grid.style.opacity = ""; storeHead.hidden = true;
+          const b = $("[data-store]", grid); if (b) b.addEventListener("click", pickStore);
+          return;
+        }
         if (my !== reqId) return;
+        renderStores(d);
         const total = d.categories.reduce((a, c) => a + +c.total, 0);
         tabs.innerHTML = [{ id: "all", name: "Semua", total }].concat(d.categories).map((c) =>
           `<button class="tab ${c.id === st.category ? "active" : ""}" data-cat="${esc(c.id)}">${esc(c.name)} <small>${c.total}</small></button>`).join("");
@@ -98,7 +134,8 @@
         grid.innerHTML = d.products.length ? d.products.map(card).join("") : `<div class="empty">Produk tidak ditemukan. Coba kata kunci lain.</div>`;
         grid.style.opacity = "";
         const u = new URL(location.href);
-        ["cat", "q", "sort"].forEach((k) => u.searchParams.delete(k));
+        ["cat", "q", "sort", "store"].forEach((k) => u.searchParams.delete(k));
+        if (st.store) u.searchParams.set("store", st.store);
         if (st.category !== "all") u.searchParams.set("cat", st.category);
         if (st.q) u.searchParams.set("q", st.q);
         if (st.sort) u.searchParams.set("sort", st.sort);
@@ -139,7 +176,9 @@
             <div class="dg-info reveal d1">
               <span class="dg-cat">${esc(p.category_name)}</span>
               <h1>${esc(p.name)}</h1>
-              ${p.store ? `<span class="dg-store">${I.shield}${esc(p.store)}</span>` : ""}
+              ${p.store ? (p.store_slug
+                ? `<a class="dg-store link" href="toko.html?store=${encodeURIComponent(p.store_slug)}">${I.shield}${esc(p.store)} <span>· Lihat toko →</span></a>`
+                : `<span class="dg-store">${I.shield}${esc(p.store)}</span>`) : ""}
               <div class="dg-price big">${priceHtml(p)}</div>
               ${p.short ? `<p class="lead" style="font-size:16px">${esc(p.short)}</p>` : ""}
               <div class="dg-delivery">${I[dIcon]}<span>${dText}</span></div>

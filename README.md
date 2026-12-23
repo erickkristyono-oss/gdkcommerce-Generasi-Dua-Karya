@@ -188,6 +188,19 @@ Halaman **Produk** punya dua bagian: *Top Up & Tagihan* (PPOB) dan *Produk Digit
 
 **Upgrade database yang sudah berjalan:** jalankan `database/migrations/004_digital.sql`, lalu import `database/seed_digital.sql`.
 
+### Etalase per toko
+Produk digital bisa dikelompokkan ke beberapa **toko**. Setiap toko punya halaman etalase sendiri:
+`toko.html?store=<slug>` (logo, tagline, deskripsi, jumlah produk & terjual, filter kategori).
+
+- **Admin → Produk Digital → Kelola Toko**: tambah/ubah toko (nama, slug, tagline, deskripsi, logo, urutan, aktif).
+- Di form produk, pilih **Toko / penjual** dari daftar.
+- Toko **nonaktif** = halaman toko & semua produknya disembunyikan dari website (riwayat pesanan tetap utuh).
+- Hapus toko hanya bisa bila tidak punya produk; selain itu toko dinonaktifkan.
+- Semua toko tetap dikelola admin GDK, dan pembayaran masuk ke GDK. Ini bukan marketplace dengan akun penjual.
+
+**Upgrade database yang sudah berjalan:** jalankan `database/migrations/006_digital_stores.sql` sekali di phpMyAdmin.
+Toko dibuat otomatis dari "Nama toko" produk yang sudah ada (butuh MySQL 8+ / MariaDB 10.0.5+).
+
 ---
 
 ## Program Agen (mitra penjual)

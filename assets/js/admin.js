@@ -660,14 +660,17 @@
     /* =========================================================
        TAB: PRODUK DIGITAL
        ========================================================= */
-    const digitalState = { category: "", q: "" };
+    const digitalState = { category: "", store: "", q: "" };
+    let digitalStores = [];
     const DELIV_LABEL = { download: "Unduh file", license: "Kode lisensi", manual: "Manual" };
     async function tabDigital() {
       const st = digitalState;
       view.innerHTML = `
         <div class="filters">
           <select id="dCat" aria-label="Kategori"><option value="">Semua kategori</option></select>
+          <select id="dStore" aria-label="Toko"><option value="">Semua toko</option></select>
           <input class="grow" id="dQ" type="search" placeholder="Cari nama produk atau toko…" value="${esc(st.q)}">
+          <button class="btn-outline btn-sm" id="dStores">Kelola Toko</button>
           <a class="btn-outline btn-sm" href="toko.html" target="_blank" rel="noopener">Lihat Toko ↗</a>
           <button class="btn-primary btn-sm" id="dNew">+ Tambah Produk</button>
         </div>
@@ -682,6 +685,9 @@
         const sel = $("#dCat");
         if (sel.options.length <= 1) sel.insertAdjacentHTML("beforeend", d.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""));
         sel.value = st.category;
+        digitalStores = d.stores || [];
+        $("#dStore").innerHTML = `<option value="">Semua toko</option>` + digitalStores.map((x) => `<option value="${x.id}">${esc(x.name)}${x.is_active ? "" : " (nonaktif)"}</option>`).join("");
+        $("#dStore").value = st.store;
         const waiting = d.products.reduce((a, p) => a + p.waiting, 0);
         const delivCell = (p) => {
           if (p.delivery === "license") return `<span class="status ${p.stock ? "ok" : "bad"}">${DELIV_LABEL.license}</span><br><small>stok ${num(p.stock)}</small>`;
@@ -718,6 +724,8 @@
         });
       };
       $("#dCat").addEventListener("change", (e) => { st.category = e.target.value; load(); });
+      $("#dStore").addEventListener("change", (e) => { st.store = e.target.value; load(); });
+      $("#dStores").addEventListener("click", () => storesDialog(load));
       $("#dQ").addEventListener("input", debounce((e) => { st.q = e.target.value.trim(); load(); }));
       $("#dNew").addEventListener("click", () => digitalForm(0, cats, load));
       load();
@@ -742,7 +750,8 @@
             <div class="field"><label>Harga coret (Rp, opsional)</label><input name="price_strike" inputmode="numeric" value="${v("price_strike")}" placeholder="kosongkan bila tidak diskon"><span class="err"></span></div>
           </div>
           <div class="row-2">
-            <div class="field"><label>Nama toko / penjual</label><input name="store_name" value="${v("store_name")}" placeholder="mis. Generasi Berkarya Store"></div>
+            <div class="field"><label>Toko / penjual</label><select name="store_id"><option value="">— Tanpa toko —</option>${digitalStores.map((x) => `<option value="${x.id}" ${+p.store_id === x.id ? "selected" : ""}>${esc(x.name)}${x.is_active ? "" : " (nonaktif)"}</option>`).join("")}</select>
+              <span class="hint">Tambah toko baru lewat tombol <b>Kelola Toko</b>.</span><span class="err"></span></div>
             <div class="field"><label>Slug URL</label><input name="slug" value="${v("slug")}" placeholder="otomatis dari nama"><span class="err"></span></div>
           </div>
           <div class="field"><label>Deskripsi singkat</label><input name="short_desc" maxlength="300" value="${v("short_desc")}" placeholder="1–2 kalimat yang tampil di bawah judul"></div>
@@ -814,6 +823,76 @@
       if (del) del.addEventListener("click", async () => {
         if (!confirm(`Hapus "${p.name}"? Produk yang pernah dipesan hanya akan dinonaktifkan.`)) return;
         try { const r = await api("admin/digital.php", { method: "POST", body: { action: "delete", id } }); toast(r.message, "ok"); closeModal(); reload(); }
+        catch (err) { toast(err.message, "err"); }
+      });
+    }
+
+    /* ---------- Kelola toko (etalase) ---------- */
+    async function storesDialog(reload) {
+      openModal(`${modalHead("Kelola Toko")}<div class="empty">Memuat…</div>`, true);
+      let d;
+      try { d = await api("admin/digital-stores.php"); } catch (err) { toast(err.message, "err"); closeModal(); return; }
+      const card = openModal(`${modalHead("Kelola Toko", "Setiap toko punya halaman etalase sendiri di website.")}
+        <div class="actions-row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn-primary btn-sm" id="sNew">+ Tambah Toko</button></div>
+        ${d.stores.length ? `<div class="table-wrap"><table class="tx admin"><thead><tr><th>Toko</th><th class="num">Produk</th><th>Status</th><th></th></tr></thead>
+          <tbody>${d.stores.map((x) => `<tr data-sid="${x.id}">
+            <td><div class="dg-row"><span class="dg-thumb">${x.logo ? `<img src="${esc(x.logo)}" alt="">` : esc(x.name.slice(0, 1).toUpperCase())}</span>
+              <div><b>${esc(x.name)}</b><br><small>${esc(x.tagline || "toko.html?store=" + x.slug)}</small></div></div></td>
+            <td class="num">${num(x.active_products)}${x.products !== x.active_products ? `<br><small>${x.products - x.active_products} nonaktif</small>` : ""}</td>
+            <td><span class="status ${x.is_active ? "ok" : "muted"}">${x.is_active ? "Aktif" : "Nonaktif"}</span></td>
+            <td><div class="actions-row" style="flex-wrap:nowrap"><button class="btn-outline btn-sm" data-sedit>Ubah</button>
+              <a class="btn-outline btn-sm" href="toko.html?store=${encodeURIComponent(x.slug)}" target="_blank" rel="noopener" title="Lihat etalase">↗</a></div></td></tr>`).join("")}</tbody></table></div>`
+          : `<div class="empty" style="padding:30px">Belum ada toko. Klik <b>+ Tambah Toko</b>.</div>`}`, true);
+      $("#sNew", card).addEventListener("click", () => storeForm(null, reload));
+      $$("tr[data-sid]", card).forEach((tr) => $("[data-sedit]", tr).addEventListener("click", () => storeForm(d.stores.find((x) => x.id === +tr.dataset.sid), reload)));
+    }
+
+    function storeForm(x, reload) {
+      const s = x || { name: "", slug: "", tagline: "", description: "", logo: null, is_active: true, sort_order: 0 };
+      const card = openModal(`${modalHead(x ? "Ubah Toko" : "Tambah Toko", x ? `<a href="toko.html?store=${encodeURIComponent(s.slug)}" target="_blank" rel="noopener" style="color:var(--primary)">${esc(s.slug)} ↗</a>` : "")}
+        <form id="sForm" novalidate>
+          <input type="hidden" name="action" value="save"><input type="hidden" name="id" value="${x ? x.id : ""}">
+          <div class="row-2">
+            <div class="field"><label>Nama toko</label><input name="name" value="${esc(s.name)}" required><span class="err"></span></div>
+            <div class="field"><label>Slug URL</label><input name="slug" value="${esc(s.slug)}" placeholder="otomatis dari nama"><span class="err"></span></div>
+          </div>
+          <div class="field"><label>Tagline (opsional)</label><input name="tagline" maxlength="200" value="${esc(s.tagline || "")}" placeholder="mis. Spesialis plugin WordPress original"></div>
+          <div class="field"><label>Deskripsi toko (opsional)</label><textarea name="description" style="min-height:90px">${esc(s.description || "")}</textarea></div>
+          <div class="field"><label>Logo (JPG/PNG/WEBP, maks. 2 MB, persegi)</label>
+            <div class="dg-img-row">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : `<span class="dg-thumb lg">${I.spark}</span>`}
+              <div><input type="file" name="logo" accept="image/jpeg,image/png,image/webp">${s.logo ? `<label class="check-row" style="margin:6px 0 0"><input type="checkbox" name="remove_logo" value="1"> <span>Hapus logo</span></label>` : `<span class="hint">Kosongkan untuk logo huruf awal.</span>`}</div></div>
+            <span class="err"></span></div>
+          <div class="row-2">
+            <div class="field"><label>Urutan tampil</label><input name="sort_order" inputmode="numeric" value="${esc(s.sort_order)}"></div>
+            <div class="field"><label>&nbsp;</label><label class="check-row" style="margin:10px 0 0"><input type="checkbox" name="is_active" value="1" ${s.is_active ? "checked" : ""}> <span>Aktif — nonaktif menyembunyikan toko &amp; semua produknya</span></label></div>
+          </div>
+          <div class="actions-row" style="justify-content:flex-end">
+            ${x ? `<button type="button" class="btn-outline btn-sm btn-danger" id="sDel">Hapus</button>` : ""}
+            <button type="button" class="btn-outline btn-sm" id="sBack">Kembali</button>
+            <button type="submit" class="btn-primary btn-sm">Simpan</button>
+          </div>
+        </form>`, true);
+      const form = $("#sForm", card);
+      $("#sBack", form).addEventListener("click", () => storesDialog(reload));
+      form.addEventListener("input", (e) => { const f = e.target.closest(".field"); if (f) f.classList.remove("invalid"); });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("button[type=submit]", form); btn.disabled = true; btn.textContent = "Menyimpan…";
+        try {
+          const r = await api("admin/digital-stores.php", { method: "POST", body: new FormData(form) });
+          toast(r.message, "ok"); reload(); storesDialog(reload);
+        } catch (err) {
+          const f = err.field && form.elements[err.field];
+          const fld = f && f.closest ? f.closest(".field") : null;
+          if (fld) { $(".err", fld).textContent = err.message; fld.classList.add("invalid"); }
+          else toast(err.message, "err");
+          btn.disabled = false; btn.textContent = "Simpan";
+        }
+      });
+      const del = $("#sDel", form);
+      if (del) del.addEventListener("click", async () => {
+        if (!confirm(`Hapus toko "${s.name}"? Toko yang masih punya produk hanya akan dinonaktifkan.`)) return;
+        try { const r = await api("admin/digital-stores.php", { method: "POST", body: { action: "delete", id: x.id } }); toast(r.message, "ok"); reload(); storesDialog(reload); }
         catch (err) { toast(err.message, "err"); }
       });
     }

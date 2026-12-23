@@ -133,3 +133,12 @@ UPDATE digital_products SET image = CASE slug
   WHEN 'game-valorant'          THEN 'assets/img/Valoran.webp'
   ELSE image END
 WHERE image IS NULL OR image LIKE 'assets/img/%';
+
+-- Etalase toko: buat toko dari "Nama toko" produk contoh, lalu hubungkan produknya
+INSERT IGNORE INTO digital_stores (slug, name)
+  SELECT TRIM(BOTH '-' FROM LOWER(REGEXP_REPLACE(TRIM(store_name), '[^A-Za-z0-9]+', '-'))) AS s, MIN(TRIM(store_name))
+  FROM digital_products WHERE store_name IS NOT NULL AND TRIM(store_name) <> '' GROUP BY s;
+UPDATE digital_products p JOIN digital_stores s
+  ON s.slug = TRIM(BOTH '-' FROM LOWER(REGEXP_REPLACE(TRIM(p.store_name), '[^A-Za-z0-9]+', '-')))
+  SET p.store_id = s.id, p.store_name = s.name
+  WHERE p.store_id IS NULL AND p.store_name IS NOT NULL AND TRIM(p.store_name) <> '';

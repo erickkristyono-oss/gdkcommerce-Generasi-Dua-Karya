@@ -22,12 +22,51 @@ final class DigitalService
 
     /* ---------------- Katalog publik ---------------- */
 
-    public static function categories(): array
+    /** FROM + JOIN standar: produk tampil hanya bila aktif DAN tokonya (jika ada) aktif. */
+    private const FROM = "FROM digital_products p JOIN digital_categories c ON c.id = p.category_id
+             LEFT JOIN digital_stores s ON s.id = p.store_id";
+    private const VISIBLE = 'p.is_active = 1 AND (p.store_id IS NULL OR s.is_active = 1)';
+    private const STORE_COLS = 's.slug AS store_slug, s.name AS store_title, s.logo AS store_logo';
+
+    public static function categories(?int $storeId = null): array
     {
+        $storeCond = $storeId ? ' AND p.store_id = ' . (int)$storeId : '';
         return Db::all(
             "SELECT c.id, c.name, c.icon, COUNT(p.id) AS total FROM digital_categories c
-             LEFT JOIN digital_products p ON p.category_id = c.id AND p.is_active = 1
+             LEFT JOIN (digital_products p LEFT JOIN digital_stores s ON s.id = p.store_id)
+               ON p.category_id = c.id AND " . self::VISIBLE . $storeCond . "
              GROUP BY c.id ORDER BY c.sort_order");
+    }
+
+    private static function storeCard(array $s): array
+    {
+        return [
+            'slug' => $s['slug'], 'name' => $s['name'], 'tagline' => $s['tagline'], 'logo' => $s['logo'],
+            'total' => (int)($s['total'] ?? 0),
+        ];
+    }
+
+    /** Daftar toko aktif yang punya produk tampil. */
+    public static function stores(): array
+    {
+        $rows = Db::all(
+            "SELECT s.*, COUNT(p.id) AS total FROM digital_stores s
+             JOIN digital_products p ON p.store_id = s.id AND p.is_active = 1
+             WHERE s.is_active = 1 GROUP BY s.id ORDER BY s.sort_order, s.name");
+        return array_map([self::class, 'storeCard'], $rows);
+    }
+
+    /** Profil satu toko (untuk halaman etalase). */
+    public static function store(string $slug): array
+    {
+        $s = Db::one(
+            "SELECT s.*, (SELECT COUNT(*) FROM digital_products p WHERE p.store_id = s.id AND p.is_active = 1) AS total,
+                    (SELECT COUNT(*) FROM orders o JOIN digital_products p ON p.id = o.digital_product_id
+                      WHERE p.store_id = s.id AND o.status = 'success') AS sold
+             FROM digital_stores s WHERE s.slug = ? AND s.is_active = 1", [$slug]);
+        if (!$s) throw new HttpError('Toko tidak ditemukan.', 404);
+        return self::storeCard($s) + ['id' => (int)$s['id'], 'description' => $s['description'], 'sold' => (int)$s['sold'],
+            'since' => strtotime($s['created_at']) * 1000];
     }
 
     /** Stok: null = tak terbatas; angka = sisa kode lisensi. */
@@ -41,7 +80,8 @@ final class DigitalService
     {
         return [
             'slug' => $p['slug'], 'name' => $p['name'], 'category' => $p['category_id'], 'category_name' => $p['category_name'] ?? null,
-            'store' => $p['store_name'], 'short' => $p['short_desc'], 'price' => (int)$p['price'],
+            'store' => $p['store_title'] ?? $p['store_name'], 'store_slug' => $p['store_slug'] ?? null, 'store_logo' => $p['store_logo'] ?? null,
+            'short' => $p['short_desc'], 'price' => (int)$p['price'],
             'price_strike' => $p['price_strike'] !== null ? (int)$p['price_strike'] : null,
             'image' => $p['image'], 'featured' => (bool)$p['is_featured'], 'delivery' => $p['delivery_type'],
             'stock' => self::stock($p), 'sold' => (int)($p['sold'] ?? 0),
@@ -50,8 +90,9 @@ final class DigitalService
 
     public static function list(array $f): array
     {
-        $where = ['p.is_active = 1']; $par = [];
+        $where = [self::VISIBLE]; $par = [];
         if (!empty($f['category']) && $f['category'] !== 'all') { $where[] = 'p.category_id = ?'; $par[] = (string)$f['category']; }
+        if (!empty($f['store_id'])) { $where[] = 'p.store_id = ?'; $par[] = (int)$f['store_id']; }
         if (!empty($f['featured'])) $where[] = 'p.is_featured = 1';
         if (($q = trim((string)($f['q'] ?? ''))) !== '') {
             $where[] = '(p.name LIKE ? OR p.short_desc LIKE ? OR p.store_name LIKE ?)';
@@ -61,9 +102,9 @@ final class DigitalService
             [$f['sort'] ?? ''] ?? 'p.is_featured DESC, p.sort_order, p.id';
         $limit = min(100, max(1, (int)($f['limit'] ?? 60)));
         $rows = Db::all(
-            "SELECT p.*, c.name AS category_name,
+            "SELECT p.*, c.name AS category_name, " . self::STORE_COLS . ",
                     (SELECT COUNT(*) FROM orders o WHERE o.digital_product_id = p.id AND o.status = 'success') AS sold
-             FROM digital_products p JOIN digital_categories c ON c.id = p.category_id
+             " . self::FROM . "
              WHERE " . implode(' AND ', $where) . " ORDER BY {$order} LIMIT {$limit}", $par);
         return array_map([self::class, 'card'], $rows);
     }
@@ -71,13 +112,13 @@ final class DigitalService
     public static function detail(string $slug): array
     {
         $p = Db::one(
-            "SELECT p.*, c.name AS category_name,
+            "SELECT p.*, c.name AS category_name, " . self::STORE_COLS . ",
                     (SELECT COUNT(*) FROM orders o WHERE o.digital_product_id = p.id AND o.status = 'success') AS sold
-             FROM digital_products p JOIN digital_categories c ON c.id = p.category_id WHERE p.slug = ? AND p.is_active = 1", [$slug]);
+             " . self::FROM . " WHERE p.slug = ? AND " . self::VISIBLE, [$slug]);
         if (!$p) throw new HttpError('Produk tidak ditemukan.', 404);
         $related = Db::all(
-            "SELECT p.*, c.name AS category_name, 0 AS sold FROM digital_products p JOIN digital_categories c ON c.id = p.category_id
-             WHERE p.is_active = 1 AND p.category_id = ? AND p.id <> ? ORDER BY p.is_featured DESC, p.sort_order LIMIT 4", [$p['category_id'], $p['id']]);
+            "SELECT p.*, c.name AS category_name, " . self::STORE_COLS . ", 0 AS sold " . self::FROM . "
+             WHERE " . self::VISIBLE . " AND p.category_id = ? AND p.id <> ? ORDER BY p.is_featured DESC, p.sort_order LIMIT 4", [$p['category_id'], $p['id']]);
         return self::card($p) + [
             'description' => $p['description'], 'version' => $p['version'], 'platform' => $p['platform'], 'license_type' => $p['license_type'],
             'buyer_note_label' => $p['buyer_note_label'], 'buyer_note_required' => (bool)$p['buyer_note_required'],
@@ -90,7 +131,7 @@ final class DigitalService
     public static function createOrder(array $user, array $in): array
     {
         $method = OrderService::preflight($user, (string)($in['payment'] ?? ''));
-        $p = Db::one("SELECT p.*, c.name AS category_name FROM digital_products p JOIN digital_categories c ON c.id = p.category_id WHERE p.slug = ? AND p.is_active = 1", [(string)($in['digital'] ?? '')]);
+        $p = Db::one("SELECT p.*, c.name AS category_name, " . self::STORE_COLS . " " . self::FROM . " WHERE p.slug = ? AND " . self::VISIBLE, [(string)($in['digital'] ?? '')]);
         if (!$p) throw new HttpError('Produk tidak tersedia.', 404);
         if ($p['delivery_type'] === 'license' && self::stock($p) < 1) throw new HttpError('Stok produk ini sedang habis.', 409);
 
@@ -103,7 +144,7 @@ final class DigitalService
             "INSERT INTO orders (invoice, kind, user_id, brand_id, product_id, digital_product_id, sku, product_name, brand_name, customer_no, buyer_note,
                                  type, price, total, supplier_price, status, supplier, supplier_ref)
              VALUES (?, 'digital', ?, NULL, NULL, ?, ?, ?, ?, ?, ?, 'prepaid', ?, ?, 0, 'inquiry', 'digital', ?)",
-            [$invoice, $user['id'], $p['id'], 'DG-' . $p['id'], $p['name'], $p['category_name'] . ($p['store_name'] ? ' · ' . $p['store_name'] : ''),
+            [$invoice, $user['id'], $p['id'], 'DG-' . $p['id'], $p['name'], $p['category_name'] . (($p['store_title'] ?? $p['store_name']) ? ' · ' . ($p['store_title'] ?? $p['store_name']) : ''),
              mb_substr($user['email'], 0, 64), $note ?: null, (int)$p['price'], (int)$p['price'], $invoice]
         );
         return OrderService::charge(OrderService::row($id), $method, $user);

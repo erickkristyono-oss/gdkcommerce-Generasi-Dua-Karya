@@ -111,12 +111,27 @@ CREATE TABLE IF NOT EXISTS digital_categories (
   sort_order INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS digital_stores (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug        VARCHAR(80)  NOT NULL,
+  name        VARCHAR(100) NOT NULL,
+  tagline     VARCHAR(200) NULL,                    -- satu baris di bawah nama toko
+  description TEXT         NULL,
+  logo        VARCHAR(255) NULL,                    -- path gambar di assets/uploads/digital/stores/
+  is_active   TINYINT(1)   NOT NULL DEFAULT 1,      -- 0 = toko & semua produknya disembunyikan
+  sort_order  INT          NOT NULL DEFAULT 0,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_ds_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS digital_products (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   slug           VARCHAR(120) NOT NULL,
   name           VARCHAR(150) NOT NULL,
   category_id    VARCHAR(30)  NOT NULL,
-  store_name     VARCHAR(100) NULL,                 -- nama toko/penjual yang ditampilkan
+  store_id       INT UNSIGNED NULL,                 -- toko (etalase) pemilik produk
+  store_name     VARCHAR(100) NULL,                 -- salinan nama toko (untuk pencarian & riwayat)
   short_desc     VARCHAR(300) NULL,
   description    TEXT         NULL,                 -- teks biasa; baris "- " jadi poin, "## " jadi subjudul
   price          INT UNSIGNED NOT NULL,
@@ -139,7 +154,9 @@ CREATE TABLE IF NOT EXISTS digital_products (
   updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_dp_slug (slug),
   KEY idx_dp_cat (category_id, is_active),
-  CONSTRAINT fk_dp_cat FOREIGN KEY (category_id) REFERENCES digital_categories(id)
+  KEY idx_dp_store (store_id, is_active),
+  CONSTRAINT fk_dp_cat FOREIGN KEY (category_id) REFERENCES digital_categories(id),
+  CONSTRAINT fk_dp_store FOREIGN KEY (store_id) REFERENCES digital_stores(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS digital_licenses (

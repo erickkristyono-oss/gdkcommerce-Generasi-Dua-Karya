@@ -3340,3 +3340,152 @@ table.tx td {
 .agent-stats small { display: block; color: var(--muted); font-size: 12px; }
 .agent-stats b { display: block; font-family: var(--font-head); font-size: 22px; line-height: 1.3; }
 .agent-stats span { font-size: 12.5px; color: var(--ink-2); }
+
+/* ---------- Etalase per toko ---------- */
+.dg-logo {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--primary), #60b1ff);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.dg-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dg-logo.lg {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  font-size: 30px;
+}
+
+.dg-stores {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+  margin-bottom: 14px;
+  align-items: center;
+  scrollbar-width: thin;
+}
+
+.dg-stores .lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.dg-store-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, transform .2s var(--ease);
+}
+
+.dg-store-chip:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.dg-store-chip small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dg-store-head {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.dg-store-head .info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dg-store-head small {
+  color: var(--muted);
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+}
+
+.dg-store-head h2 {
+  margin: 2px 0 4px;
+  font-family: var(--font-head);
+  font-size: 24px;
+  letter-spacing: -.4px;
+}
+
+.dg-store-head .tag {
+  margin: 0 0 6px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.dg-store-head .desc {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: pre-line;
+}
+
+.dg-store-head .stats {
+  display: flex;
+  gap: 16px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.dg-store-head .stats b {
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .dg-store-head {
+    flex-wrap: wrap;
+  }
+
+  .dg-store-head .btn-outline {
+    width: 100%;
+  }
+}
+
+a.dg-store.link {
+  text-decoration: none;
+}
+
+a.dg-store.link span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+a.dg-store.link:hover span {
+  text-decoration: underline;
+}

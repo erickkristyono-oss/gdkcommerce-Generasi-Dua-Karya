@@ -54,6 +54,12 @@ if ($method === 'POST') {
         if ($strike === false || ($strike !== null && $strike <= $price)) throw new HttpError('Harga coret harus lebih besar dari harga jual (atau kosongkan).', 422, ['field' => 'price_strike']);
         $delivery = $in('delivery_type', 10);
         if (!in_array($delivery, ['download', 'license', 'manual'], true)) throw new HttpError('Pilih cara kirim.', 422, ['field' => 'delivery_type']);
+        $storeId = (int)($_POST['store_id'] ?? 0) ?: null;
+        $storeName = null;
+        if ($storeId) {
+            $storeName = Db::value('SELECT name FROM digital_stores WHERE id = ?', [$storeId]);
+            if ($storeName === null || $storeName === false) throw new HttpError('Toko tidak ditemukan.', 422, ['field' => 'store_id']);
+        }
         $fileUrl = $in('file_url', 500);
         if ($fileUrl !== '' && !preg_match('#^https://#i', $fileUrl)) throw new HttpError('Link file harus diawali https://', 422, ['field' => 'file_url']);
 
@@ -98,7 +104,7 @@ if ($method === 'POST') {
         }
 
         $data = [
-            'slug' => $slug, 'name' => $name, 'category_id' => $cat, 'store_name' => $in('store_name', 100) ?: null,
+            'slug' => $slug, 'name' => $name, 'category_id' => $cat, 'store_id' => $storeId, 'store_name' => $storeName,
             'short_desc' => $in('short_desc', 300) ?: null, 'description' => mb_substr(trim((string)($_POST['description'] ?? '')), 0, 20000) ?: null,
             'price' => $price, 'price_strike' => $strike, 'image' => $image,
             'version' => $in('version', 40) ?: null, 'platform' => $in('platform', 100) ?: null, 'license_type' => $in('license_type', 100) ?: null,
@@ -185,6 +191,7 @@ if (!empty($_GET['id'])) {
 }
 $where = ['1=1']; $par = [];
 if (($c = (string)($_GET['category'] ?? '')) !== '') { $where[] = 'p.category_id = ?'; $par[] = $c; }
+if (($sid = (int)($_GET['store'] ?? 0)) > 0) { $where[] = 'p.store_id = ?'; $par[] = $sid; }
 if (($q = trim(substr((string)($_GET['q'] ?? ''), 0, 80))) !== '') { $where[] = '(p.name LIKE ? OR p.store_name LIKE ?)'; $like = '%' . addcslashes($q, '%_\\') . '%'; array_push($par, $like, $like); }
 $rows = Db::all(
     "SELECT p.id, p.slug, p.name, p.category_id, c.name AS category_name, p.store_name, p.price, p.price_strike, p.image, p.delivery_type,
@@ -196,6 +203,8 @@ $rows = Db::all(
      WHERE " . implode(' AND ', $where) . " ORDER BY p.sort_order, p.id", $par);
 Http::ok([
     'categories' => Db::all('SELECT id, name FROM digital_categories ORDER BY sort_order'),
+    'stores' => array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'is_active' => (bool)$r['is_active']],
+        Db::all('SELECT id, name, is_active FROM digital_stores ORDER BY sort_order, name')),
     'products' => array_map(fn($r) => [
         'id' => (int)$r['id'], 'slug' => $r['slug'], 'name' => $r['name'], 'category' => $r['category_name'], 'store' => $r['store_name'],
         'price' => (int)$r['price'], 'price_strike' => $r['price_strike'] !== null ? (int)$r['price_strike'] : null, 'image' => $r['image'],
