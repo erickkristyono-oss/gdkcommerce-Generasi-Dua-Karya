@@ -24,8 +24,10 @@ use HttpError;
 final class IfortepayPayment implements PaymentInterface
 {
     private const BASE_URL = [
-        'staging'    => 'https://api-stage.mcpayment.id',
-        'production' => 'https://api-live.mcpayment.id',
+        // Domain baru sejak migrasi iFortepay (dulu api-stage/api-live.mcpayment.id).
+        // Bisa ditimpa lewat config payment.ifortepay.base_url.
+        'staging'    => 'https://api-stage.ifortepay.id',
+        'production' => 'https://api-live.ifortepay.id',
     ];
 
     private string $merchantId;

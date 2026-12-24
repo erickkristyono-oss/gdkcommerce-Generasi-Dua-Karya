@@ -85,7 +85,7 @@ return [
         // Kredensial iFortepay V2 — diminta ke tim MRO iFortepay.
         // URL callback otomatis: {app.url}/api/payment/callback.php (dikirim di setiap tagihan).
         'ifortepay' => [
-            'environment'       => 'staging',   // 'staging' (api-stage.mcpayment.id) | 'production' (api-live.mcpayment.id)
+            'environment'       => 'staging',   // 'staging' (api-stage.ifortepay.id) | 'production' (api-live.ifortepay.id)
             'merchant_id'       => 'GANTI_MERCHANT_ID',
             'secret_unbound_id' => 'GANTI_SECRET_UNBOUND_ID',
             'hash_key'          => 'GANTI_HASH_KEY',
