@@ -27,7 +27,8 @@ final class IfortepayPayment implements PaymentInterface
         // Domain baru sejak migrasi iFortepay (dulu api-stage/api-live.mcpayment.id).
         // Bisa ditimpa lewat config payment.ifortepay.base_url.
         'staging'    => 'https://api-stage.ifortepay.id',
-        'production' => 'https://api-live.ifortepay.id',
+        // Production dipastikan lewat https://api.ifortepay.id (api-live.* diblokir Cloudflare).
+        'production' => 'https://api.ifortepay.id',
     ];
 
     private string $merchantId;
@@ -64,7 +65,8 @@ final class IfortepayPayment implements PaymentInterface
             throw new \RuntimeException("Metode pembayaran {$method['id']} belum punya 'channels' untuk iFortepay.");
         }
 
-        $minutes = max(5, (int)config('payment.expiry_minutes', 60));
+        // iFortepay: minimal 10 menit.
+        $minutes = max(10, (int)config('payment.expiry_minutes', 60));
         $orderId = self::orderId((string)$order['invoice']);
         // external_id unik per permintaan (boleh alfanumerik dan - _ .)
         $externalId = $orderId . '-' . strtoupper(bin2hex(random_bytes(4)));
@@ -85,7 +87,8 @@ final class IfortepayPayment implements PaymentInterface
                 'is_phone_show' => false,
             ],
             'selected_channels' => array_values(array_map([self::class, 'channel'], $channels)),
-            'expired_time'         => date('c', time() + $minutes * 60),
+            // Wajib ISO 8601 UTC ("Z") dengan milidetik, mis. 2026-12-24T04:58:41.000Z
+            'expired_time'         => gmdate('Y-m-d\\TH:i:s.000\\Z', time() + $minutes * 60),
             'save_card'            => false,
             'callback_url'         => $base . '/api/payment/callback.php',
             'success_redirect_url' => $back,
