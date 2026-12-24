@@ -80,7 +80,7 @@ return [
     'payment' => [
         'driver'          => 'dummy',
         'expiry_minutes'  => 60,
-        // true = SEMUA metode gateway tampil "Sedang dalam perbaikan" dan tidak bisa dipilih (Saldo GDK tetap jalan).
+        // true = SEMUA metode gateway tetap tampil, tapi saat klik bayar muncul popup "Sedang Dalam Perbaikan" (Saldo GDK tetap jalan).
         // Untuk satu metode saja: tambahkan 'maintenance' => true di baris metodenya.
         'maintenance'     => false,
         'callback_secret' => 'GANTI_DENGAN_STRING_ACAK_PANJANG', // khusus driver dummy

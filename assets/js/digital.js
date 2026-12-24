@@ -190,7 +190,7 @@
                 <div class="field"><label>Metode Pembayaran</label>
                   <div class="pay-grid" id="dgPay">${payments.map((m) => m.kind === "balance"
                     ? `<button type="button" class="opt opt-balance" data-pay="${esc(m.id)}" ${user && (user.balance || 0) >= p.price ? "" : "disabled"}><i style="background:${esc(m.color)}">GDK</i><span>${esc(m.name)}<small>${user ? rupiah(user.balance || 0) + ((user.balance || 0) < p.price ? " · kurang" : "") : "Masuk dulu"}</small></span></button>`
-                    : `<button type="button" class="opt${m.maintenance ? " opt-mt" : ""}" data-pay="${esc(m.id)}"${m.maintenance ? " disabled" : ""}><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${m.maintenance ? `<span>${esc(m.name)}<small>Sedang dalam perbaikan</small></span>` : esc(m.name)}</button>`).join("")}</div>
+                    : `<button type="button" class="opt" data-pay="${esc(m.id)}"><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${esc(m.name)}</button>`).join("")}</div>
                 </div>
                 <div class="summary" id="dgSum"></div>
                 ${out ? `<button class="btn-primary block" disabled>Stok habis</button>`
@@ -222,11 +222,13 @@
           if (!G.auth.user) { location.href = "login.html?next=" + encodeURIComponent("produk-digital.html?p=" + p.slug); return; }
           if (note && p.buyer_note_required && note.value.trim().length < 3) { $("#fNote").classList.add("invalid"); note.focus(); return; }
           if (!pay) return toast("Pilih metode pembayaran.", "err");
+          if (G.payMaintenance(pay)) return;
           const btn = $("button[type=submit]", e.target); btn.disabled = true;
           try {
             const d = await api("orders.php", { method: "POST", body: { digital: p.slug, payment: pay.id, buyer_note: note ? note.value.trim() : undefined } });
             location.href = "pembayaran.html?invoice=" + encodeURIComponent(d.order.invoice);
           } catch (err) {
+            if (G.payMaintenance(pay, err)) { btn.disabled = false; return; }
             if (err.field === "buyer_note" && note) { $(".err", $("#fNote")).textContent = err.message; $("#fNote").classList.add("invalid"); note.focus(); }
             else toast(err.message, "err");
             btn.disabled = false;

@@ -137,9 +137,9 @@ Pelanggan diarahkan ke halaman bayar iFortepay, lalu kembali ke `pembayaran.html
    pesan agar memakai Saldo GDK / metode lain.
 6. Uji di staging (pembayaran disimulasikan iFortepay), isi SIT script dari MRO, lalu ganti
    `environment` ke `production` dengan kredensial produksi.
-7. **Mode perbaikan**: `payment.maintenance => true` membuat semua metode gateway tetap tampil dengan label
-   "Sedang dalam perbaikan" dan tidak bisa dipilih (Saldo GDK tetap jalan). Untuk satu metode saja,
-   tambahkan `'maintenance' => true` di baris metodenya.
+7. **Mode perbaikan**: `payment.maintenance => true` — semua metode gateway tetap tampil dan bisa dipilih,
+   tapi saat pelanggan klik bayar muncul popup "Sedang Dalam Perbaikan" (server juga menolak, HTTP 503).
+   Saldo GDK tetap jalan. Untuk satu metode saja, tambahkan `'maintenance' => true` di baris metodenya.
 
 Semua request/response tercatat di tabel `api_logs` (channel `ifortepay`, tanpa kredensial).
 

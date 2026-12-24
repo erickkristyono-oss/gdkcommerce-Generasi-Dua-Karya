@@ -433,7 +433,7 @@
           <div class="field"><label>Metode Pembayaran</label>
             <div class="pay-grid" id="optPay">${CATALOG.payments.map((m) => m.kind === "balance"
               ? `<button type="button" class="opt opt-balance" data-pay="${esc(m.id)}" ${user ? "" : "disabled"}><i style="background:${esc(m.color)}">GDK</i><span>${esc(m.name)}<small>${user ? rupiah(user.balance || 0) : "Masuk dulu"}</small></span></button>`
-              : `<button type="button" class="opt${m.maintenance ? " opt-mt" : ""}" data-pay="${esc(m.id)}"${m.maintenance ? " disabled" : ""}><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${m.maintenance ? `<span>${esc(m.name)}<small>Sedang dalam perbaikan</small></span>` : esc(m.name)}</button>`).join("")}</div>
+              : `<button type="button" class="opt" data-pay="${esc(m.id)}"><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${esc(m.name)}</button>`).join("")}</div>
           </div>
           <div class="summary" id="coSummary"></div>
           ${user
@@ -504,6 +504,7 @@
         if (p.type === "postpaid" && !this.bill) return toast("Silakan cek tagihan terlebih dahulu.", "err");
         if (p.type !== "postpaid" && !this.item) return toast("Pilih nominal terlebih dahulu.", "err");
         if (!this.pay) return toast("Pilih metode pembayaran.", "err");
+        if (payMaintenance(this.pay)) return;
         if (this.pay.kind === "balance" && this.subtotal() > (Auth.user.balance || 0)) return toast("Saldo GDK tidak cukup. Pilih metode pembayaran lain.", "err");
         const btn = $("button[type=submit]", card); btn.disabled = true;
         const body = p.type === "postpaid"
@@ -514,6 +515,7 @@
           location.href = "pembayaran.html?invoice=" + encodeURIComponent(d.order.invoice);
         } catch (err) {
           if (err.status === 401) { Auth.user = null; needLogin(); return; }
+          if (payMaintenance(this.pay, err)) { btn.disabled = false; return; }
           if (err.field === "customer_no") setErr(err.message); else toast(err.message, "err");
           if (err.field === "balance" && Auth.user) { Auth.user.balance = err.data.balance; this.renderBalance(); }
           btn.disabled = false;
@@ -956,7 +958,7 @@
           <div class="field" id="fDepAmt"><label for="depAmt">Atau ketik nominal</label><input id="depAmt" inputmode="numeric" placeholder="mis. 300000">
             <span class="hint">Min. ${rupiah(lim.min)} · maks. ${rupiah(lim.max)} · kelipatan Rp 1.000</span><span class="err"></span></div>
           <div class="field"><label>Metode pembayaran</label>
-            <div class="pay-grid" id="depPay">${methods.map((m) => `<button type="button" class="opt${m.maintenance ? " opt-mt" : ""}" data-pay="${esc(m.id)}"${m.maintenance ? " disabled" : ""}><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${m.maintenance ? `<span>${esc(m.name)}<small>Sedang dalam perbaikan</small></span>` : esc(m.name)}</button>`).join("")}</div></div>
+            <div class="pay-grid" id="depPay">${methods.map((m) => `<button type="button" class="opt" data-pay="${esc(m.id)}"><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${esc(m.name)}</button>`).join("")}</div></div>
           <div class="summary" id="depSum"></div>
           <button type="submit" class="btn-primary block">Lanjut Bayar <span class="arrow">${I.arrow}</span></button>
         </form>`);
@@ -989,11 +991,13 @@
         if (amount < lim.min || amount > lim.max) return err(`Nominal antara ${rupiah(lim.min)} dan ${rupiah(lim.max)}.`);
         if (amount % 1000) return err("Nominal harus kelipatan Rp 1.000.");
         if (!pay) return toast("Pilih metode pembayaran.", "err");
+        if (payMaintenance(pay)) return;
         const btn = $("button[type=submit]", form); btn.disabled = true;
         try {
           const d = await api("agent.php", { method: "POST", body: { action: "deposit", amount, payment: pay.id } });
           location.href = "pembayaran.html?invoice=" + encodeURIComponent(d.order.invoice);
         } catch (er) {
+          if (payMaintenance(pay, er)) { btn.disabled = false; return; }
           if (er.field === "amount") err(er.message); else toast(er.message, "err");
           btn.disabled = false;
         }
@@ -1037,6 +1041,35 @@
     },
     close() { if (this.el) { this.el.classList.remove("open"); document.body.style.overflow = ""; } }
   };
+
+  /**
+   * Popup "metode pembayaran sedang dalam perbaikan" — lapisan tersendiri di atas modal lain
+   * (checkout/deposit tetap terbuka di belakangnya).
+   * Dipanggil sebelum kirim (m.maintenance) atau saat server menolak (HTTP 503, field "payment").
+   */
+  function payMaintenance(m, err) {
+    if (!(m && m.maintenance) && !(err && err.status === 503 && err.field === "payment")) return false;
+    let el = document.getElementById("payMtModal");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "payMtModal"; el.className = "modal pay-mt"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true");
+      el.innerHTML = `<div class="modal-card"></div>`;
+      document.body.appendChild(el);
+      el.addEventListener("click", (e) => { if (e.target === el || e.target.closest("[data-close]")) el.classList.remove("open"); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && el.classList.contains("open")) { e.stopImmediatePropagation(); el.classList.remove("open"); }
+      }, true);
+    }
+    const name = m ? m.name : "metode ini";
+    $(".modal-card", el).innerHTML = `
+      <div class="pay-mt-ic">${I.clock}</div>
+      <h3>Sedang Dalam Perbaikan</h3>
+      <p>Pembayaran melalui <b>${esc(name)}</b> sedang dalam perbaikan. Silakan pilih metode pembayaran lain atau coba lagi nanti.</p>
+      <button type="button" class="btn-primary block" data-close>Pilih Metode Lain</button>`;
+    el.classList.add("open");
+    $("[data-close]", el).focus();
+    return true;
+  }
 
   /* =========================================================
      2FA — komponen bersama (akun, login, panel admin)
@@ -1215,6 +1248,6 @@
   }
 
   // Helper bersama untuk skrip halaman lain (admin.js)
-  window.GDK = { api, auth: Auth, toast, esc, rupiah, fmtDate: (ms) => fmtDate(ms), icons: I, $, $$, logout: doLogout, twofa: TwoFA };
+  window.GDK = { api, auth: Auth, toast, esc, rupiah, fmtDate: (ms) => fmtDate(ms), icons: I, $, $$, logout: doLogout, twofa: TwoFA, payMaintenance };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

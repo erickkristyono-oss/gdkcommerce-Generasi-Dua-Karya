@@ -3490,32 +3490,44 @@ a.dg-store.link:hover span {
   text-decoration: underline;
 }
 
-/* ---------- Metode pembayaran sedang dalam perbaikan ---------- */
-.pay-grid .opt-mt {
-  opacity: 1;
-  background: #f8fafc;
-  color: var(--muted);
+/* ---------- Popup metode pembayaran sedang dalam perbaikan ---------- */
+.modal.pay-mt {
+  z-index: 120;
+  align-items: center;
+  padding: 20px;
 }
 
-.pay-grid .opt-mt i {
-  filter: grayscale(1);
-  opacity: .55;
+.pay-mt .modal-card {
+  max-width: 380px;
+  text-align: center;
+  padding: 28px 24px 22px;
+  border-radius: 24px;
 }
 
-.pay-grid .opt-mt span {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  color: inherit;
-  font-weight: 500;
-}
-
-.pay-grid .opt-mt span small {
-  font-size: 11.5px;
-  font-weight: 600;
+.pay-mt-ic {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: #fff4e5;
   color: #d97706;
 }
 
-.pay-grid .opt-mt:hover {
-  border-color: var(--line);
+.pay-mt-ic svg {
+  width: 28px;
+  height: 28px;
+}
+
+.pay-mt h3 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+
+.pay-mt p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.55;
 }
