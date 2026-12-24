@@ -80,6 +80,9 @@ return [
     'payment' => [
         'driver'          => 'dummy',
         'expiry_minutes'  => 60,
+        // true = SEMUA metode gateway tampil "Sedang dalam perbaikan" dan tidak bisa dipilih (Saldo GDK tetap jalan).
+        // Untuk satu metode saja: tambahkan 'maintenance' => true di baris metodenya.
+        'maintenance'     => false,
         'callback_secret' => 'GANTI_DENGAN_STRING_ACAK_PANJANG', // khusus driver dummy
 
         // Kredensial iFortepay V2 — diminta ke tim MRO iFortepay.

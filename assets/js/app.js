@@ -433,7 +433,7 @@
           <div class="field"><label>Metode Pembayaran</label>
             <div class="pay-grid" id="optPay">${CATALOG.payments.map((m) => m.kind === "balance"
               ? `<button type="button" class="opt opt-balance" data-pay="${esc(m.id)}" ${user ? "" : "disabled"}><i style="background:${esc(m.color)}">GDK</i><span>${esc(m.name)}<small>${user ? rupiah(user.balance || 0) : "Masuk dulu"}</small></span></button>`
-              : `<button type="button" class="opt" data-pay="${esc(m.id)}"><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${esc(m.name)}</button>`).join("")}</div>
+              : `<button type="button" class="opt${m.maintenance ? " opt-mt" : ""}" data-pay="${esc(m.id)}"${m.maintenance ? " disabled" : ""}><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${m.maintenance ? `<span>${esc(m.name)}<small>Sedang dalam perbaikan</small></span>` : esc(m.name)}</button>`).join("")}</div>
           </div>
           <div class="summary" id="coSummary"></div>
           ${user
@@ -956,7 +956,7 @@
           <div class="field" id="fDepAmt"><label for="depAmt">Atau ketik nominal</label><input id="depAmt" inputmode="numeric" placeholder="mis. 300000">
             <span class="hint">Min. ${rupiah(lim.min)} · maks. ${rupiah(lim.max)} · kelipatan Rp 1.000</span><span class="err"></span></div>
           <div class="field"><label>Metode pembayaran</label>
-            <div class="pay-grid" id="depPay">${methods.map((m) => `<button type="button" class="opt" data-pay="${esc(m.id)}"><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${esc(m.name)}</button>`).join("")}</div></div>
+            <div class="pay-grid" id="depPay">${methods.map((m) => `<button type="button" class="opt${m.maintenance ? " opt-mt" : ""}" data-pay="${esc(m.id)}"${m.maintenance ? " disabled" : ""}><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${m.maintenance ? `<span>${esc(m.name)}<small>Sedang dalam perbaikan</small></span>` : esc(m.name)}</button>`).join("")}</div></div>
           <div class="summary" id="depSum"></div>
           <button type="submit" class="btn-primary block">Lanjut Bayar <span class="arrow">${I.arrow}</span></button>
         </form>`);
@@ -978,7 +978,7 @@
         fAmt.classList.remove("invalid"); sum();
       });
       $("#depPay", card).addEventListener("click", (e) => {
-        const b = e.target.closest(".opt"); if (!b) return;
+        const b = e.target.closest(".opt"); if (!b || b.disabled) return;
         $$("#depPay .opt", card).forEach((o) => o.classList.toggle("active", o === b));
         pay = methods.find((m) => m.id === b.dataset.pay); sum();
       });

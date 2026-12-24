@@ -190,7 +190,7 @@
                 <div class="field"><label>Metode Pembayaran</label>
                   <div class="pay-grid" id="dgPay">${payments.map((m) => m.kind === "balance"
                     ? `<button type="button" class="opt opt-balance" data-pay="${esc(m.id)}" ${user && (user.balance || 0) >= p.price ? "" : "disabled"}><i style="background:${esc(m.color)}">GDK</i><span>${esc(m.name)}<small>${user ? rupiah(user.balance || 0) + ((user.balance || 0) < p.price ? " · kurang" : "") : "Masuk dulu"}</small></span></button>`
-                    : `<button type="button" class="opt" data-pay="${esc(m.id)}"><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${esc(m.name)}</button>`).join("")}</div>
+                    : `<button type="button" class="opt${m.maintenance ? " opt-mt" : ""}" data-pay="${esc(m.id)}"${m.maintenance ? " disabled" : ""}><i style="background:${esc(m.color)}">${esc(m.name.replace("VA ", "").slice(0, 4))}</i>${m.maintenance ? `<span>${esc(m.name)}<small>Sedang dalam perbaikan</small></span>` : esc(m.name)}</button>`).join("")}</div>
                 </div>
                 <div class="summary" id="dgSum"></div>
                 ${out ? `<button class="btn-primary block" disabled>Stok habis</button>`

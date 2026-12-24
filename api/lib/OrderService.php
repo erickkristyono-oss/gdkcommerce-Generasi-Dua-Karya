@@ -164,6 +164,9 @@ final class OrderService
         }
         $method = PaymentFactory::method($methodId);
         if (!$method) throw new HttpError('Pilih metode pembayaran.', 422, ['field' => 'payment']);
+        if (PaymentFactory::inMaintenance($method)) {
+            throw new HttpError($method['name'] . ' sedang dalam perbaikan. Silakan pilih metode pembayaran lain.', 503, ['field' => 'payment']);
+        }
         self::guardUnpaidLimit((int)$user['id']);
         return $method;
     }

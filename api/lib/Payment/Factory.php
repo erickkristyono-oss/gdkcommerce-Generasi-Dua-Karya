@@ -45,13 +45,25 @@ final class Factory
     public static function methods(): array
     {
         return array_map(fn($m) => [
-            'id'    => $m['id'],
-            'name'  => $m['name'],
-            'kind'  => $m['kind'],
-            'color' => $m['color'] ?? '#111827',
-            'fee'   => $m['fee'] ?? 0,
-            'min'   => (int)($m['min'] ?? 0),
+            'id'          => $m['id'],
+            'name'        => $m['name'],
+            'kind'        => $m['kind'],
+            'color'       => $m['color'] ?? '#111827',
+            'fee'         => $m['fee'] ?? 0,
+            'min'         => (int)($m['min'] ?? 0),
+            'maintenance' => self::inMaintenance($m),
         ], self::all());
+    }
+
+    /**
+     * Metode sedang dalam perbaikan: tetap tampil, tapi tidak bisa dipilih.
+     * Semua channel gateway: payment.maintenance = true. Satu metode: 'maintenance' => true.
+     * Saldo GDK tidak terpengaruh (tidak lewat gateway).
+     */
+    public static function inMaintenance(array $m): bool
+    {
+        if (($m['kind'] ?? '') === 'balance') return false;
+        return !empty($m['maintenance']) || (bool)config('payment.maintenance', false);
     }
 
     public static function method(string $id): ?array
