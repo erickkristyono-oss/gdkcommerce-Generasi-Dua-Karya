@@ -101,27 +101,31 @@ return [
         //  - prefix   : (dummy) awalan nomor VA palsu
         // Sesuaikan fee dengan MDR di kontrak iFortepay Anda.
         'methods' => [
-            ['id' => 'qris',       'name' => 'QRIS',       'kind' => 'qris',    'color' => '#111827', 'fee' => 0.007, 'min' => 15000,
+            // Channel terdaftar untuk merchant (gdk1_gdk40): QRIS, DANA, VA BRI/BNI/Mandiri/Permata/CIMB/BNC.
+            // Kode 'acq' BRI & PERMATA dari dokumentasi; bank lain konfirmasi ke MRO iFortepay.
+            ['id' => 'qris',       'name' => 'QRIS',          'kind' => 'qris',    'color' => '#111827', 'fee' => 0.007, 'min' => 15000,
              'channels' => [['channel' => 'QRIS']]],
-            ['id' => 'va-bri',     'name' => 'VA BRI',     'kind' => 'va',      'color' => '#00529c', 'fee' => 4000,  'min' => 15000, 'prefix' => '26215',
+            ['id' => 'va-bri',     'name' => 'VA BRI',        'kind' => 'va',      'color' => '#00529c', 'fee' => 4000,  'min' => 15000, 'prefix' => '26215',
              'channels' => [['channel' => 'VA', 'acq' => 'BRI']]],
-            ['id' => 'va-permata', 'name' => 'VA Permata', 'kind' => 'va',      'color' => '#e2231a', 'fee' => 4000,  'min' => 15000, 'prefix' => '88908',
+            ['id' => 'va-bni',     'name' => 'VA BNI',        'kind' => 'va',      'color' => '#f15a22', 'fee' => 4000,  'min' => 15000, 'prefix' => '98808',
+             'channels' => [['channel' => 'VA', 'acq' => 'BNI']]],
+            ['id' => 'va-mandiri', 'name' => 'VA Mandiri',    'kind' => 'va',      'color' => '#003d79', 'fee' => 4000,  'min' => 15000, 'prefix' => '89508',
+             'channels' => [['channel' => 'VA', 'acq' => 'MANDIRI']]],
+            ['id' => 'va-permata', 'name' => 'VA Permata',    'kind' => 'va',      'color' => '#e2231a', 'fee' => 4000,  'min' => 15000, 'prefix' => '88908',
              'channels' => [['channel' => 'VA', 'acq' => 'PERMATA']]],
-            ['id' => 'dana',       'name' => 'DANA',       'kind' => 'ewallet', 'color' => '#118eea', 'fee' => 0.015, 'min' => 15000,
+            ['id' => 'va-cimb',    'name' => 'VA CIMB Niaga', 'kind' => 'va',      'color' => '#7a0019', 'fee' => 4000,  'min' => 15000, 'prefix' => '85908',
+             'channels' => [['channel' => 'VA', 'acq' => 'CIMB']]],
+            ['id' => 'va-bnc',     'name' => 'VA BNC',        'kind' => 'va',      'color' => '#f7a400', 'fee' => 4000,  'min' => 15000, 'prefix' => '90108',
+             'channels' => [['channel' => 'VA', 'acq' => 'BNC']]],
+            ['id' => 'dana',       'name' => 'DANA',          'kind' => 'ewallet', 'color' => '#118eea', 'fee' => 0.015, 'min' => 15000,
              'channels' => [['channel' => 'DANA']]],
-            ['id' => 'ovo',        'name' => 'OVO',        'kind' => 'ewallet', 'color' => '#4c2a86', 'fee' => 0.015, 'min' => 15000,
-             'channels' => [['channel' => 'OVO']]],
-            ['id' => 'shopeepay',  'name' => 'ShopeePay',  'kind' => 'ewallet', 'color' => '#ee4d2d', 'fee' => 0.015, 'min' => 15000,
-             'channels' => [['channel' => 'SHOPEEPAY']]],
-            ['id' => 'linkaja',    'name' => 'LinkAja',    'kind' => 'ewallet', 'color' => '#e82127', 'fee' => 0.015, 'min' => 15000,
-             'channels' => [['channel' => 'LINKAJA']]],
             // Semua channel di satu halaman — pelanggan memilih sendiri di halaman iFortepay.
             // Fee dibebankan rata (pakai fee channel termahal agar tidak rugi).
-            ['id' => 'ifp-all',    'name' => 'Semua Metode', 'kind' => 'ewallet', 'color' => '#0084ff', 'fee' => 0.017, 'min' => 15000,
+            ['id' => 'ifp-all',    'name' => 'Semua Metode',  'kind' => 'ewallet', 'color' => '#0084ff', 'fee' => 0.017, 'min' => 15000,
              'channels' => [
-                 ['channel' => 'QRIS'], ['channel' => 'DANA'], ['channel' => 'OVO'], ['channel' => 'SHOPEEPAY'], ['channel' => 'LINKAJA'],
-                 ['channel' => 'VA', 'acq' => 'BRI'], ['channel' => 'VA', 'acq' => 'PERMATA'],
-                 // ['channel' => 'CARD', 'acq' => 'BCACC'], // kartu kredit/debit — aktifkan setelah disetujui iFortepay
+                 ['channel' => 'QRIS'], ['channel' => 'DANA'],
+                 ['channel' => 'VA', 'acq' => 'BRI'], ['channel' => 'VA', 'acq' => 'BNI'], ['channel' => 'VA', 'acq' => 'MANDIRI'],
+                 ['channel' => 'VA', 'acq' => 'PERMATA'], ['channel' => 'VA', 'acq' => 'CIMB'], ['channel' => 'VA', 'acq' => 'BNC'],
              ]],
         ],
     ],
